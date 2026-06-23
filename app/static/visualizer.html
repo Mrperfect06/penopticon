@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PANOPTICON — System Architecture Visualizer</title>
+    <meta name="description" content="Interactive spatial visualization of the Panopticon surveillance system architecture — Kafka, Redis, AI/ML, FastAPI data flow.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/visualizer.css">
+</head>
+<body>
+
+<div class="scene" id="scene">
+
+    <!-- Background Layers -->
+    <div class="grid-bg"></div>
+    <div class="ambient-glow"></div>
+
+    <!-- CRT Scanline Overlay -->
+    <div class="crt-scanlines"></div>
+
+    <!-- Matrix code-rain canvas (behind particles) -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Canvas for particle effects -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- SVG for connection paths -->
+    <svg id="connections-svg" class="connections-layer" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <!-- Glow filter for paths -->
+            <filter id="glow-filter" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+            <!-- Gradient definitions for connection paths -->
+            <linearGradient id="grad-cyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color: #00e5ff; stop-opacity: 0.2"/>
+                <stop offset="50%" style="stop-color: #00e5ff; stop-opacity: 0.6"/>
+                <stop offset="100%" style="stop-color: #00e5ff; stop-opacity: 0.2"/>
+            </linearGradient>
+            <linearGradient id="grad-magenta" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color: #e040fb; stop-opacity: 0.2"/>
+                <stop offset="50%" style="stop-color: #e040fb; stop-opacity: 0.6"/>
+                <stop offset="100%" style="stop-color: #e040fb; stop-opacity: 0.2"/>
+            </linearGradient>
+            <linearGradient id="grad-orange" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color: #ff9100; stop-opacity: 0.2"/>
+                <stop offset="50%" style="stop-color: #ff9100; stop-opacity: 0.6"/>
+                <stop offset="100%" style="stop-color: #ff9100; stop-opacity: 0.2"/>
+            </linearGradient>
+            <linearGradient id="grad-green" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color: #00e676; stop-opacity: 0.2"/>
+                <stop offset="50%" style="stop-color: #00e676; stop-opacity: 0.6"/>
+                <stop offset="100%" style="stop-color: #00e676; stop-opacity: 0.2"/>
+            </linearGradient>
+            <linearGradient id="grad-yellow" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color: #ffea00; stop-opacity: 0.2"/>
+                <stop offset="50%" style="stop-color: #ffea00; stop-opacity: 0.6"/>
+                <stop offset="100%" style="stop-color: #ffea00; stop-opacity: 0.2"/>
+            </linearGradient>
+            <!-- Arrow markers -->
+            <marker id="arrow-cyan" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6" fill="none" stroke="#00e5ff" stroke-width="1" opacity="0.5"/>
+            </marker>
+            <marker id="arrow-magenta" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6" fill="none" stroke="#e040fb" stroke-width="1" opacity="0.5"/>
+            </marker>
+            <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6" fill="none" stroke="#ff9100" stroke-width="1" opacity="0.5"/>
+            </marker>
+            <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6" fill="none" stroke="#00e676" stroke-width="1" opacity="0.5"/>
+            </marker>
+            <marker id="arrow-yellow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L8,3 L0,6" fill="none" stroke="#ffea00" stroke-width="1" opacity="0.5"/>
+            </marker>
+        </defs>
+        <!-- Connection paths will be injected by JavaScript -->
+    </svg>
+
+    <!-- Parallax-tracked node layer -->
+    <div class="parallax-layer" id="parallax-layer">
+        <!-- Node cards injected by JavaScript -->
+    </div>
+
+    <!-- Header -->
+    <header class="viz-header">
+        <div class="viz-title-section">
+            <span class="viz-logo">👁️</span>
+            <div>
+                <h1 class="viz-title">PANOPTICON ARCHITECTURE</h1>
+                <p class="viz-subtitle">Real-Time System Component Visualizer · v2.7.1-alpha</p>
+            </div>
+        </div>
+        <a href="/" class="back-link">← Back to Dashboard</a>
+    </header>
+
+    <!-- System Clock & Process Info -->
+    <div class="sys-clock" id="sys-clock">
+        <div class="clock-row">
+            <span class="clock-label">SYS.TIME</span>
+            <span class="clock-value" id="clock-value">00:00:00.000</span>
+        </div>
+        <div class="clock-row">
+            <span class="clock-label">UPTIME</span>
+            <span class="clock-uptime" id="clock-uptime">+00h 00m 00s</span>
+        </div>
+        <div class="clock-row">
+            <span class="clock-label">PID</span>
+            <span class="clock-pid" id="clock-pid">—</span>
+        </div>
+        <div class="clock-row">
+            <span class="clock-label">FRAME</span>
+            <span class="clock-frame" id="clock-frame">0</span>
+        </div>
+    </div>
+
+    <!-- Telemetry HUD -->
+    <div class="telemetry-hud" id="telemetry-hud">
+        <div class="hud-header">
+            <span class="hud-title">⬡ SYSTEM TELEMETRY</span>
+            <span class="hud-status" id="hud-status">● NOMINAL</span>
+        </div>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-label">EVENTS/SEC</span>
+                <span class="metric-value" id="m-events">—</span>
+                <svg class="sparkline-svg" id="spark-events" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">HEAP ALLOC</span>
+                <span class="metric-value" id="m-heap">—</span>
+                <svg class="sparkline-svg" id="spark-heap" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">VEC QUERIES</span>
+                <span class="metric-value" id="m-vecq">—</span>
+                <svg class="sparkline-svg" id="spark-vecq" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">KAFKA LAG</span>
+                <span class="metric-value" id="m-klag">—</span>
+                <svg class="sparkline-svg" id="spark-klag" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">REDIS OPS/s</span>
+                <span class="metric-value" id="m-rops">—</span>
+                <svg class="sparkline-svg" id="spark-rops" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">CPU LOAD</span>
+                <span class="metric-value" id="m-cpu">—</span>
+                <svg class="sparkline-svg" id="spark-cpu" viewBox="0 0 60 20" preserveAspectRatio="none"></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Panel (tooltip on node hover) -->
+    <div id="info-panel" class="info-panel"></div>
+
+    <!-- Connection Detail Panel (on path click) -->
+    <div id="connection-panel" class="connection-panel">
+        <div class="connection-panel-header">
+            <span class="connection-panel-title" id="conn-panel-title">DATA FLOW</span>
+            <button class="connection-panel-close" id="conn-panel-close">✕</button>
+        </div>
+        <div class="connection-panel-flow" id="conn-panel-flow"></div>
+        <p class="connection-panel-desc" id="conn-panel-desc"></p>
+        <pre class="connection-panel-payload" id="conn-panel-payload"></pre>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <span class="legend-title">Data Flow Streams</span>
+        <div class="legend-item">
+            <span class="legend-color cyan"></span>
+            <span>Event Stream (Kafka)</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color magenta"></span>
+            <span>AI/ML Analysis</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color orange"></span>
+            <span>Redis Operations</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color green"></span>
+            <span>Server → Dashboard</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-color yellow"></span>
+            <span>User Commands</span>
+        </div>
+    </div>
+
+    <!-- Interaction hint -->
+    <div class="interaction-hint">
+        HOVER nodes for details · CLICK connections for data flow · MOVE mouse for parallax
+    </div>
+
+    <!-- Floating hex stream container (populated by JS on connection hover) -->
+    <div id="hex-stream-container"></div>
+
+</div>
+
+<script src="/static/visualizer.js"></script>
+</body>
+</html>

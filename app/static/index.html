@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE PANOPTICON - Real-Time Behavioral Surveillance</title>
+    <meta name="description" content="Orwellian Panopticon de-anonymization and dynamic threat-mitigation command center. Powered by Redis Stack, Kafka, and FastAPI.">
+    <!-- Google Fonts: Inter & JetBrains Mono for code console -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    
+    <div class="control-room-container">
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="header-logo-section">
+                <span class="logo-icon">👁️</span>
+                <div>
+                    <h1>THE PANOPTICON</h1>
+                    <p class="sub-header-text">Autonomous Citizen Behavioral Analysis & Containment Interface</p>
+                </div>
+            </div>
+            
+            <div class="header-stats-section">
+                <div class="status-indicator-box">
+                    <span id="kafka-status-dot" class="status-dot pulsing-red"></span>
+                    <span class="indicator-label">KAFKA FEED:</span>
+                    <span id="kafka-status-text" class="indicator-value">CONNECTING</span>
+                </div>
+                <div class="status-indicator-box">
+                    <span id="ws-status-dot" class="status-dot pulsing-green"></span>
+                    <span class="indicator-label">WEBSOCKET:</span>
+                    <span id="ws-status-text" class="indicator-value">CONNECTED</span>
+                </div>
+                <div class="status-indicator-box">
+                    <span class="indicator-label">TRACKED TARGETS:</span>
+                    <span class="indicator-value highlight-cyan">5 SECURED</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT GRID -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT COLUMN: SYSTEM CONTROLS & SECURITY ALERTS -->
+            <section class="grid-col col-left" aria-label="System Alerts and Control Center">
+                <!-- THREAT PROFILE DETAILS -->
+                <div class="control-card glass-card">
+                    <div class="card-header">
+                        <h2>SYSTEM MITIGATION ENFORCEMENT</h2>
+                        <span class="header-badge">REDIS LUA POLICY</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="section-desc">Dynamic Rate Limit levels are applied atomically via Redis scripts based on target Threat Scores:</p>
+                        <div class="policy-levels-list">
+                            <div class="policy-item threat-low">
+                                <span class="policy-range">0 - 29 (Conformist)</span>
+                                <span class="policy-action">Standard Access (10 tx/min)</span>
+                            </div>
+                            <div class="policy-item threat-medium">
+                                <span class="policy-range">30 - 69 (Suspect)</span>
+                                <span class="policy-action">Throttled (2 tx/min)</span>
+                            </div>
+                            <div class="policy-item threat-high">
+                                <span class="policy-range">70 - 100 (Critical)</span>
+                                <span class="policy-action">TOTAL LOCKDOWN (0 tx/min)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ALERTS PANEL -->
+                <div class="control-card glass-card alerts-panel-card">
+                    <div class="card-header">
+                        <h2>THREAT DETECTION ALERTS</h2>
+                        <span class="alerts-count" id="alerts-count-badge">0</span>
+                    </div>
+                    <div id="alerts-container" class="alerts-list">
+                        <div class="empty-alerts-state">
+                            <p>No critical security violations detected in the current window.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CENTER COLUMN: SUSPECT TRACKER GRID -->
+            <section class="grid-col col-center" aria-label="Suspect Profiles Grid">
+                <div class="section-title-bar">
+                    <h2>SECURED CITIZEN PROFILES</h2>
+                    <span class="live-tag">LIVE VECTOR INDEX</span>
+                </div>
+                <div id="suspects-grid" class="suspects-card-grid">
+                    <!-- Cards will be dynamically injected here -->
+                    <div class="loading-state">Retrieving records from Redis Vector index...</div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: STREAMING LOG CONSOLE -->
+            <section class="grid-col col-right" aria-label="Real-Time Feed Console">
+                <div class="control-card glass-card terminal-card">
+                    <div class="card-header">
+                        <h2>SURVEILLANCE FEED CONSOLE</h2>
+                        <button id="clear-console-btn" class="text-btn">CLEAR</button>
+                    </div>
+                    <div class="console-body">
+                        <div id="console-logs" class="console-text-container">
+                            <div class="console-line system-line">[SYSTEM] Interface online. Awaiting data stream...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MANUAL OVERRIDES -->
+                <div class="control-card glass-card overrides-card">
+                    <div class="card-header">
+                        <h2>MANUAL SCENARIOS OVERRIDE</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="override-form-group">
+                            <label for="override-suspect-select">Select Target Persona:</label>
+                            <select id="override-suspect-select" class="custom-select">
+                                <option value="person_1">Harry Potter</option>
+                                <option value="person_2">Hermione Granger</option>
+                                <option value="person_3">Ron Weasley</option>
+                                <option value="person_4">Severus Snape</option>
+                                <option value="person_5">Lord Voldemort</option>
+                            </select>
+                        </div>
+                        <div class="override-buttons-grid">
+                            <button class="action-btn btn-anomaly" data-anomaly="subversive_broadcast">
+                                💬 Subversive Post
+                            </button>
+                            <button class="action-btn btn-anomaly" data-anomaly="impossible_travel">
+                                ✈️ Impossible Travel
+                            </button>
+                            <button class="action-btn btn-anomaly" data-anomaly="coordinated_meeting">
+                                👥 Coordinated Meet
+                            </button>
+                            <button class="action-btn btn-anomaly" data-anomaly="protest_rsvp">
+                                🚩 Protest RSVP
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+        
+        <footer class="dashboard-footer">
+            <p>Autonomous Panopticon System. Built with Python, FastAPI, Redis Stack Vector Search, and Apache Kafka.</p>
+            <p style="margin-top: 0.4rem;"><a href="/visualizer" style="color: var(--color-cyan); text-decoration: none; font-size: 0.7rem; letter-spacing: 0.05em; border-bottom: 1px solid rgba(0, 240, 255, 0.3);">🔬 VIEW SYSTEM ARCHITECTURE VISUALIZER</a></p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
